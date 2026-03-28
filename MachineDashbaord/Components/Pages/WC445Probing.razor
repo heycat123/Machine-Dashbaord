@@ -1,0 +1,602 @@
+@page "/WC445probing"
+@rendermode InteractiveServer
+
+@using MachineDashbaord.Models
+@using MachineDashbaord.Services
+@using MachineDashbaord.Data
+@using System.ComponentModel.DataAnnotations
+@inject EmailSubscriptionService SubscriptionService
+@inject IConfiguration Configuration
+
+
+<PageTitle>Probing Manager</PageTitle>
+
+<div class="min-h-screen bg-gray-50 flex justify-center py-12 px-4 sm:px-6 lg:px-8 font-inter">
+    <div class="w-full max-w-5xl bg-white shadow-2xl rounded-2xl p-6 md:p-10">
+
+        <h1 class="text-4xl font-extrabold text-gray-900 mb-2">Subscription Manager</h1>
+        @{
+        var machineId = Configuration["machines:0:Id"];
+        var ProbeCheckIntervalMinutes = Configuration["ProbeCheckIntervalMinutes"];
+        var ProbeProgram = Configuration["machines:0:ProbeProgram"];
+        }
+        <p class="text-gray-500 mb-6 border-b pb-4">This is an email service that will notify users when the WC445 Palletech machines do not 
+            register their probing program being ran. For Example, @machineId is checked every @ProbeCheckIntervalMinutes minutes to check if the @ProbeProgram
+            probing program has been ran.</p>
+
+        <div class="tab-wrapper-blended">
+            <nav class="tab-nav" aria-label="Tabs">
+                <button @onclick="ActivateProbing"
+                        class="tab-link @(ActiveTab == TabProbing ? "active-tab-blended" : "inactive-tab")"
+                        aria-current="@(ActiveTab == TabProbing ? "page" : "false")">
+                    Palletech WC445Probing Notifications
+                </button>
+
+                <button @onclick="ActivateMaintenance"
+                        class="tab-link @(ActiveTab == TabMaintenance ? "active-tab-blended" : "inactive-tab")"
+                        aria-current="@(ActiveTab == TabMaintenance ? "page" : "false")"
+                        disabled>
+                    WC445Probing History (coming soon)
+                </button>
+            </nav>
+        </div>
+
+        @if (ActiveTab == TabProbing)
+        {
+        <div class="card-section tab-content-blended-area">
+            <h2 class="text-2xl font-semibold text-indigo-700 mb-4 flex items-center">
+                New WC445Probing Subscription
+            </h2>
+
+            <EditForm Model="@NewSubscriberModel" OnValidSubmit="HandleCreateSubscription" FormName="AddSubscriptionForm" Enhance>
+                <DataAnnotationsValidator />
+
+                <div class="form-row">
+                    <div class="form-col-grow">
+                        <label for="newEmail" class="form-label">Email Address</label>
+                        <InputText id="newEmail" @bind-Value="NewSubscriberModel.Email" class="form-input" placeholder="user@example.com" />
+                        <ValidationMessage For="@(() => NewSubscriberModel.Email)" class="validation-message" />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" disabled="@isProcessing">
+                        @if (isProcessing)
+                        {
+                        <span class="spinner-border spinner-border-sm mr-2" role="status" aria-hidden="true"></span>
+                        <span>Processing...</span>
+                        }
+                        else
+                        {
+                        <span>Subscribe</span>
+                        }
+                    </button>
+                </div>
+            </EditForm>
+
+            @if (!string.IsNullOrEmpty(statusMessage))
+            {
+            <div class="alert @(statusSuccess ? "alert-success-custom" : "alert-danger-custom")">
+                @statusMessage
+            </div>
+            }
+        </div>
+
+        <div class="card-section mt-8">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">
+                Active Emails: <span class="badge-active">@Subscribers.Count(s => s.IsSubscribed)</span>
+                Total Records: <span class="badge-total">@Subscribers.Count</span>
+            </h2>
+
+            @if (Subscribers == null || Subscribers.Count == 0)
+            {
+            <p class="text-gray-500 p-4 bg-gray-100 rounded-lg">No subscribers found in the database.</p>
+            }
+            else
+            {
+            <div class="table-responsive">
+                <table class="table-striped">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Email</th>
+                        <th>Status</th>
+                        <th>Subscribed Since</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var sub in Subscribers.OrderByDescending(s => s.SubscriptionDate))
+                    {
+                    <tr class="@(sub.IsSubscribed ? "" : "row-inactive")">
+                        <td>@sub.Id</td>
+                        <td>@sub.Email</td>
+                        <td>
+                                            <span class="@(sub.IsSubscribed ? "status-active" : "status-inactive")">
+                                                @(sub.IsSubscribed ? "Active" : "Unsubscribed")
+                                            </span>
+                        </td>
+                        <td>@sub.SubscriptionDate.ToShortDateString()</td>
+                        <td class="text-center button-cell">
+                            @if (sub.IsSubscribed)
+                            {
+                            <button @onclick="() => HandleUnsubscribe(sub.Id)" class="btn-action btn-unsubscribe" title="Unsubscribe (Soft Delete)">
+                                Unsubscribe
+                            </button>
+                            }
+                            else
+                            {
+                            <button @onclick="() => HandleReSubscribe(sub.Email)" class="btn-action btn-resubscribe" title="Re-subscribe">
+                                Re-subscribe
+                            </button>
+                            }
+
+                            <button @onclick="() => HandleDelete(sub.Id)" class="btn-action btn-delete" title="Delete Record (Hard Delete)">
+                                <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="16" height="16" viewBox="0 0 24 24"
+                                    aria-hidden="true" focusable="false"
+                                    style="display:inline-block; vertical-align:middle">
+                                    <path
+                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                                        fill="none" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            }
+        </div>
+        }
+    </div>
+</div>
+
+<style>
+    /* Custom styles for the Subscription Manager */
+    .app-card {
+        background-color: #ffffff;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        border-radius: 1rem;
+    }
+
+    /* Tab Navigation Layout */
+    .tab-wrapper-blended {
+        border-bottom: 1px solid #e5e7eb;
+        margin-bottom: 0;
+    }
+
+    .tab-nav {
+        display: flex;
+        margin-bottom: -1px; /* Negative margin to hide the bottom border of the tab wrapper */
+        padding-bottom: 0;
+    }
+
+    /* Tabs */
+    .tab-link {
+        padding: 0.75rem 1.5rem;
+        font-weight: 500;
+        font-size: 0.95rem;
+        border: 1px solid transparent;
+        border-bottom: none;
+        transition: all 0.15s ease-in-out;
+        color: #6b7280; /* Gray 500 */
+        margin-right: 0.25rem;
+        background: transparent;
+        cursor: pointer;
+    }
+
+    .active-tab-blended {
+        color: #4f46e5; /* Indigo 600 */
+        border: 1px solid #e5e7eb;
+        border-bottom-color: #f9fafb; /* Match the content background color */
+        background-color: #f9fafb; /* Background of the content section */
+        border-radius: 0.5rem 0.5rem 0 0;
+        margin-bottom: 0;
+    }
+
+    .inactive-tab:hover {
+        color: #1f2937; /* Gray 800 */
+    }
+
+    .tab-link[disabled] {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+
+    /* Content Layout - BLENDED EFFECT */
+    .card-section {
+        background-color: #f9fafb; /* Gray 50: This must match the active-tab background color */
+        padding: 1.5rem;
+        border-radius: 0.75rem;
+        border: 1px solid #e5e7eb;
+        /* The standard card-section should have a rounded top corner */
+    }
+
+    .tab-content-blended-area {
+        /* This section starts the content immediately under the active tab */
+        margin-top: -1px; /* Pulls up to hide the tab wrapper border */
+        border-top-left-radius: 0;
+        border-top-right-radius: 0.75rem; /* Ensure the right top corner is still rounded */
+    }
+
+    /* FIX: Reduce padding in cells and ensure table uses 100% of the available width */
+    .table-responsive {
+        overflow-x: auto;
+        /* Ensure responsive container fills available horizontal space */
+        width: 100%;
+    }
+
+    .table-striped {
+        width: 100%; /* Important: Make table take up all space */
+        border-collapse: collapse;
+        font-size: 0.9rem;
+        /* Add some space around the table for visual balance */
+        margin: 0 auto;
+    }
+
+    .table-striped th, .table-striped td {
+        /* Reduced horizontal padding */
+        padding: 0.75rem 0.8rem;
+        border-bottom: 1px solid #e5e7eb;
+        text-align: left;
+        /* Apply wrap to prevent long emails from breaking layout */
+        word-break: break-word;
+    }
+
+    .table-striped thead th {
+        background-color: #f3f4f6;
+        font-weight: 600;
+        color: #6b7280;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+    }
+
+    .row-inactive {
+        background-color: #fef2f2;
+        opacity: 0.8;
+    }
+
+    .status-active {
+        display: inline-block;
+        padding: 0.25rem 0.6rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        border-radius: 9999px;
+        background-color: #d1fae5;
+        color: #065f46;
+    }
+
+    .status-inactive {
+        display: inline-block;
+        padding: 0.25rem 0.6rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        border-radius: 9999px;
+        background-color: #fee2e2;
+        color: #991b1b;
+    }
+
+    .badge-active, .badge-total {
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.375rem;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .badge-active {
+        background-color: #d1fae5;
+        color: #065f46;
+    }
+
+    .badge-total {
+        background-color: #e5e7eb;
+        color: #4b5563;
+    }
+
+    .button-cell {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100%;
+    }
+
+    .btn-action {
+        background: none;
+        border: 1px solid transparent;
+        padding: 0.4rem 0.6rem;
+        border-radius: 0.375rem;
+        font-size: 0.85rem;
+        transition: all 0.15s ease-in-out;
+        font-weight: 500;
+        white-space: nowrap; /* Prevent button text from wrapping */
+    }
+
+    .btn-unsubscribe {
+        color: #ef4444;
+    }
+
+    .btn-unsubscribe:hover {
+        background-color: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .btn-resubscribe {
+        color: #4f46e5;
+    }
+
+    .btn-resubscribe:hover {
+        background-color: #e0e7ff;
+        color: #4338ca;
+    }
+
+    .btn-delete {
+        color: #ef4444;
+        margin-left: 0.5rem;
+        padding: 0.4rem;
+        line-height: 1;
+    }
+
+    .btn-delete:hover {
+        color: #b91c1c;
+        background-color: #fef2f2;
+    }
+
+    /* Form and Status Styles (Retained for quality) */
+    .form-row {
+        display: flex;
+        gap: 1rem;
+        align-items: flex-end;
+    }
+
+    .form-col-grow {
+        flex-grow: 1;
+        width: 100%;
+    }
+
+    .form-label {
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #374151;
+        margin-bottom: 0.25rem;
+    }
+
+    .form-input {
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #d1d5db;
+        border-radius: 0.5rem;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        transition: border-color 0.15s ease-in-out;
+    }
+
+    .form-input:focus {
+        border-color: #6366f1;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.5);
+    }
+
+    .btn {
+        padding: 0.75rem 1.5rem;
+        font-weight: 600;
+        border-radius: 0.5rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        transition: all 0.15s ease-in-out;
+    }
+
+    .btn-primary {
+        background-color: #4f46e5;
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background-color: #4338ca;
+    }
+
+    .alert {
+        padding: 1rem;
+        border-radius: 0.5rem;
+        margin-top: 1rem;
+        font-size: 0.95rem;
+        font-weight: 500;
+    }
+
+    .alert-success-custom {
+        background-color: #d1fae5;
+        color: #065f46;
+        border: 1px solid #10b981;
+    }
+
+    .alert-danger-custom {
+        background-color: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #ef4444;
+    }
+</style>
+
+
+@code {
+// Constants must be defined first to be used in C# code blocks above
+private const string TabProbing = "WC445Probing";
+private const string TabMaintenance = "Maintenance";
+
+// Activation methods defined using constants
+private void ActivateProbing() => SetActiveTab(TabProbing);
+private void ActivateMaintenance() => SetActiveTab(TabMaintenance);
+
+// ViewModel for the creation form (only needs email)
+public class SubscriptionViewModel
+{
+[Required(ErrorMessage = "Email is required.")]
+[EmailAddress(ErrorMessage = "Invalid email format.")]
+public string Email { get; set; } = string.Empty;
+}
+
+// --- C# FIELDS DECLARED HERE ---
+// NOTE: 'Subscriber' model and 'EmailSubscriptionService' interface/service must be defined in your project
+// to compile and run this code successfully.
+private List<Subscriber> Subscribers { get; set; } = new List<Subscriber>();
+private SubscriptionViewModel NewSubscriberModel { get; set; } = new();
+private string statusMessage = string.Empty;
+private bool statusSuccess = false;
+private bool isProcessing = false;
+
+// State to manage the active tab
+private string ActiveTab { get; set; } = TabProbing;
+
+// Lifecycle method: Fetch data when the component loads
+protected override async Task OnInitializedAsync()
+{
+await LoadSubscribers();
+}
+
+private void SetActiveTab(string tabName)
+{
+ActiveTab = tabName;
+// Optionally, load different data here if tabs require different lists
+// await LoadSubscribers(tabName); 
+}
+
+private async Task LoadSubscribers()
+{
+try
+{
+if (SubscriptionService != null)
+{
+// Assuming GetAllSubscribersAsync returns List<Subscriber>
+Subscribers = await SubscriptionService.GetAllSubscribersAsync();
+}
+else
+{
+Console.WriteLine("FATAL ERROR: SubscriptionService is null during initialization.");
+}
+}catch (Exception e)
+{
+Console.WriteLine($"An error occurred while fetching subscribers: {e.Message}");
+Console.WriteLine($"Stack Trace: {e.StackTrace}");
+statusMessage = "Failed to load the subscribers. Please try again later.";
+statusSuccess = false;
+}
+}
+
+// --- CRUD Operations ---
+
+private async Task HandleCreateSubscription()
+{
+isProcessing = true;
+statusMessage = string.Empty;
+
+try
+{
+// Assuming SubscribeAsync returns a result object with Success and Message properties
+var result = await SubscriptionService.SubscribeAsync(NewSubscriberModel.Email);
+
+statusSuccess = result.Success;
+statusMessage = result.Message;
+
+if (statusSuccess)
+{
+NewSubscriberModel = new SubscriptionViewModel();
+await LoadSubscribers();
+}
+}
+catch (Exception ex)
+{
+statusSuccess = false;
+statusMessage = $"CRITICAL ERROR: Failed to subscribe. Check the console for details.";
+Console.WriteLine($@"Exception during subscription: {ex}");
+}
+
+isProcessing = false;
+}
+
+private async Task HandleReSubscribe(string email)
+{
+isProcessing = true;
+statusMessage = string.Empty;
+
+try
+{
+var result = await SubscriptionService.SubscribeAsync(email);
+
+statusSuccess = result.Success;
+statusMessage = result.Message;
+
+if (statusSuccess)
+{
+await LoadSubscribers();
+}
+}
+catch (Exception ex)
+{
+statusSuccess = false;
+statusMessage = $"CRITICAL ERROR: Failed to re-subscribe. Check the console for details.";
+Console.WriteLine($@"Exception during re-subscribe: {ex}");
+}
+
+isProcessing = false;
+}
+
+private async Task HandleUnsubscribe(int id)
+{
+try
+{
+// Assuming UnsubscribeAsync performs a soft delete (IsSubscribed = false)
+bool result = await SubscriptionService.UnsubscribeAsync(id);
+
+if (result)
+{
+statusSuccess = true;
+statusMessage = $"Subscriber ID {id} has been successfully unsubscribed (soft deleted).";
+await LoadSubscribers();
+}
+else
+{
+statusSuccess = false;
+statusMessage = $"Failed to unsubscribe ID {id}. Record not found or already inactive.";
+}
+}
+catch (Exception ex)
+{
+statusSuccess = false;
+statusMessage = $"CRITICAL ERROR: Failed to unsubscribe. Check the console for details.";
+Console.WriteLine($@"Exception during unsubscribe: {ex}");
+}
+}
+
+private async Task HandleDelete(int id)
+{
+// Placeholder confirmation (you would typically use a modal/dialog here)
+Console.WriteLine($@"CONFIRMATION: User attempting to permanently delete subscriber ID {id}. Proceeding without user dialog.");
+bool proceed = true;
+
+if (proceed)
+{
+try
+{
+// Assuming DeleteSubscriberAsync performs a hard delete (removes the record)
+bool result = await SubscriptionService.DeleteSubscriberAsync(id);
+
+if (result)
+{
+statusSuccess = true;
+statusMessage = $"Subscriber ID {id} has been PERMANENTLY removed.";
+await LoadSubscribers();
+}
+else
+{
+statusSuccess = false;
+statusMessage = $"Failed to delete ID {id}. Record not found.";
+}
+}
+catch (Exception ex)
+{
+statusSuccess = false;
+statusMessage = $"CRITICAL ERROR: Failed to delete. Check the console for details.";
+Console.WriteLine($@"Exception during deletion: {ex}");
+}
+}
+}
+}

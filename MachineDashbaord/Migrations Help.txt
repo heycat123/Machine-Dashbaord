@@ -1,0 +1,5 @@
+# from the project with your DbContext
+rm -r Migrations              # or delete via Explorer
+del MachineDashboard.db       # or rm on mac/linux
+dotnet ef migrations add InitialCreate
+dotnet ef database update

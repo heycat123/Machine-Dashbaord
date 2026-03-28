@@ -1,0 +1,28 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MachineDashbaord", "MachineDashbaord\MachineDashbaord.csproj", "{3EA1F7F9-9205-483C-BBA4-C41F06C3D944}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ShopFloorSystems", "ShopFloorSystems\ShopFloorSystems\ShopFloorSystems.csproj", "{B647670A-71DF-4280-AE11-445F3454E65C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ShopFloorSystems.Client", "ShopFloorSystems\ShopFloorSystems.Client\ShopFloorSystems.Client.csproj", "{A16A2AA3-D8BC-4F4F-8987-AE581EAC559F}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{3EA1F7F9-9205-483C-BBA4-C41F06C3D944}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3EA1F7F9-9205-483C-BBA4-C41F06C3D944}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3EA1F7F9-9205-483C-BBA4-C41F06C3D944}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3EA1F7F9-9205-483C-BBA4-C41F06C3D944}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B647670A-71DF-4280-AE11-445F3454E65C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B647670A-71DF-4280-AE11-445F3454E65C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B647670A-71DF-4280-AE11-445F3454E65C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B647670A-71DF-4280-AE11-445F3454E65C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A16A2AA3-D8BC-4F4F-8987-AE581EAC559F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A16A2AA3-D8BC-4F4F-8987-AE581EAC559F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A16A2AA3-D8BC-4F4F-8987-AE581EAC559F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A16A2AA3-D8BC-4F4F-8987-AE581EAC559F}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

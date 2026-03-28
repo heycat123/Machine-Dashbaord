@@ -1,0 +1,9 @@
+﻿@page "/"
+
+@inject NavigationManager NavigationManager
+
+@{
+// This code runs when the component is initialized/rendered.
+// We force a redirect to the target page.
+NavigationManager.NavigateTo("WC445probing", forceLoad: false);
+}

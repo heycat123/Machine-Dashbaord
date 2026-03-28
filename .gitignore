@@ -1,0 +1,39 @@
+## Standard .NET / Visual Studio / Rider ignores
+bin/
+obj/
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.userosscache
+*.sln.docstates
+.vs/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+## Rider specific
+.idea/
+*.sln.DotSettings.user
+
+## Build artifacts
+publish/
+*.exe
+*.dll
+*.pdb
+*.nupkg
+
+## Databases and secrets
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+appsettings.Development.json
+
+
+## OS specific
+.DS_Store
+Thumbs.db

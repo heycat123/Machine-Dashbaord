@@ -1,0 +1,79 @@
+{
+  "PollingIntervalSeconds": 10,
+  "ProbeCheckIntervalMinutes": 720,
+  "Comments": "Use Source: Live for url and Source: File for FilePath",
+  "machines": [
+    {
+      "Id": "Palletech 101",
+      "Url": "http://192.168.10.76:5600/current",
+      "Source": "Live",
+      "FilePath": "S:\\Forest Lee\\MTCONNECT DATA\\101_current.xml",
+      "ProbeProgram": "1011_1",
+      "ProgramComponent": "Path",
+      "ProgramDataItemId": "program"
+    },
+    {
+      "Id": "Palletech 102",
+      "Url": "http://192.168.10.76:5601/current",
+      "Source": "Live",
+      "FilePath": "S:\\Forest Lee\\MTCONNECT DATA\\102_current.xml",
+      "ProbeProgram": "1021_1",
+      "ProgramComponent": "Path",
+      "ProgramDataItemId": "program"
+    },
+    {
+      "Id": "Palletech 103",
+      "Url": "http://192.168.10.76:5602/current",
+      "Source": "Live",
+      "FilePath": "S:\\Forest Lee\\MTCONNECT DATA\\103_current.xml",
+      "ProbeProgram": "1031_1",
+      "ProgramComponent": "Path",
+      "ProgramDataItemId": "program"
+    },
+    {
+      "Id": "Palletech 201",
+      "Url": "http://192.168.10.27:5600/current",
+      "Source": "Live",
+      "FilePath": "S:\\Forest Lee\\MTCONNECT DATA\\201_current.xml",
+      "ProbeProgram": "2011_1",
+      "ProgramComponent": "Path",
+      "ProgramDataItemId": "program"
+    },
+    {
+      "Id": "Palletech 202",
+      "Url": "http://192.168.10.27:5601/current",
+      "Source": "Live",
+      "FilePath": "S:\\Forest Lee\\MTCONNECT DATA\\202_current.xml",
+      "ProbeProgram": "2021_1",
+      "ProgramComponent": "Path",
+      "ProgramDataItemId": "program"
+    },
+    {
+      "Id": "Palletech 203",
+      "Url": "http://192.168.10.27:5602/current",
+      "Source": "Live",
+      "FilePath": "S:\\Forest Lee\\MTCONNECT DATA\\203_current.xml",
+      "ProbeProgram": "2031_1",
+      "ProgramComponent": "Path",
+      "ProgramDataItemId": "program"
+    },
+    {
+      "Id": "Palletech 204",
+      "Url": "http://192.168.10.27:5603/current",
+      "Source": "Live",
+      "FilePath": "S:\\Forest Lee\\MTCONNECT DATA\\204_current.xml",
+      "ProbeProgram": "2041_1",
+      "ProgramComponent": "Path",
+      "ProgramDataItemId": "program"
+    }
+  ],
+  "Smtp": {
+    "Host": "smtp.hoerbiger.com",
+    "Port": 25,
+    "EnableSsl": false,
+    "Username": "",
+    "Password": "",
+    "From": "ProbeAlert@Hoerbiger.com",
+    "FromDisplay": "Palletch Machine Alert System"
+  }
+}
